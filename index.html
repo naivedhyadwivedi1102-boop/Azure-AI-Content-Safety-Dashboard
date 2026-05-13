@@ -1,0 +1,398 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Azure Content Safety</title>
+  <style>
+    :root {
+      --bg-0: #070b14;
+      --bg-1: #0d1324;
+      --bg-2: #141b31;
+      --ink: #e9eefc;
+      --muted: #b8c3e6;
+      --panel: #111a2f;
+      --panel-2: #16213b;
+      --line: #2d3c64;
+      --brand-a: #00c2ff;
+      --brand-b: #4f7cff;
+      --brand-c: #16d9a5;
+      --danger: #ff5c71;
+      --ok: #41d88a;
+      --shadow: 0 24px 50px rgba(0, 0, 0, 0.38);
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: "Segoe UI", "Trebuchet MS", Arial, sans-serif;
+      color: var(--ink);
+      background:
+        radial-gradient(circle at 12% 8%, rgba(79,124,255,0.35), transparent 28%),
+        radial-gradient(circle at 88% 12%, rgba(0,194,255,0.3), transparent 34%),
+        radial-gradient(circle at 65% 85%, rgba(22,217,165,0.2), transparent 30%),
+        linear-gradient(135deg, var(--bg-0), var(--bg-1) 45%, var(--bg-2));
+    }
+
+    .wrap {
+      max-width: 1080px;
+      margin: 30px auto;
+      padding: 0 16px 32px;
+      animation: rise 500ms ease;
+    }
+
+    .hero {
+      border: 1px solid rgba(95, 127, 214, 0.45);
+      border-radius: 18px;
+      padding: 24px;
+      margin-bottom: 16px;
+      background: linear-gradient(125deg, rgba(17,26,47,0.9), rgba(22,33,59,0.82));
+      box-shadow: var(--shadow);
+      position: relative;
+      overflow: hidden;
+    }
+
+    .hero::after {
+      content: "";
+      position: absolute;
+      width: 260px;
+      height: 260px;
+      border-radius: 50%;
+      right: -90px;
+      top: -95px;
+      background: linear-gradient(45deg, rgba(79,124,255,0.3), rgba(0,194,255,0.3));
+      filter: blur(2px);
+    }
+
+    h1 {
+      margin: 0;
+      font-size: clamp(24px, 3.7vw, 38px);
+      letter-spacing: 0.35px;
+      position: relative;
+      z-index: 1;
+    }
+
+    .sub {
+      margin-top: 8px;
+      color: var(--muted);
+      font-size: 15px;
+      position: relative;
+      z-index: 1;
+    }
+
+    .owner {
+      margin-top: 13px;
+      display: inline-block;
+      padding: 8px 13px;
+      border-radius: 999px;
+      border: 1px solid #3a4f86;
+      background: rgba(9, 16, 31, 0.65);
+      font-weight: 700;
+      font-size: 14px;
+      position: relative;
+      z-index: 1;
+    }
+
+    .card {
+      background: linear-gradient(165deg, var(--panel), var(--panel-2));
+      border-radius: 16px;
+      border: 1px solid var(--line);
+      box-shadow: var(--shadow);
+      padding: 18px;
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 12px;
+    }
+
+    label {
+      display: block;
+      font-weight: 600;
+      margin-bottom: 6px;
+      color: #d6e0fb;
+    }
+
+    input, textarea, select {
+      width: 100%;
+      border: 1px solid #3a4f86;
+      border-radius: 12px;
+      padding: 11px 12px;
+      font-size: 14px;
+      background: #0b1224;
+      color: var(--ink);
+      transition: border-color .2s ease, box-shadow .2s ease, transform .1s ease;
+    }
+
+    input:focus, textarea:focus, select:focus {
+      outline: none;
+      border-color: var(--brand-a);
+      box-shadow: 0 0 0 3px rgba(0,194,255,0.18);
+    }
+
+    textarea {
+      min-height: 120px;
+      resize: vertical;
+    }
+
+    .section { margin-top: 14px; }
+
+    .btn {
+      margin-top: 14px;
+      width: 100%;
+      border: 0;
+      border-radius: 12px;
+      padding: 12px 14px;
+      color: #041022;
+      cursor: pointer;
+      font-size: 15px;
+      font-weight: 800;
+      letter-spacing: 0.3px;
+      background: linear-gradient(90deg, var(--brand-a), var(--brand-c), var(--brand-b));
+      background-size: 200% 100%;
+      box-shadow: 0 10px 24px rgba(0,194,255,0.28);
+      transition: transform .15s ease, box-shadow .2s ease, opacity .2s, background-position .3s;
+    }
+
+    .btn:hover {
+      transform: translateY(-1px);
+      background-position: 100% 0;
+    }
+
+    .btn:disabled { opacity: .65; cursor: not-allowed; transform: none; }
+
+    .status {
+      margin-top: 14px;
+      font-weight: 700;
+      padding: 10px 12px;
+      border-radius: 10px;
+      background: rgba(10, 18, 37, 0.9);
+      border: 1px solid #324777;
+      color: #d5e2ff;
+    }
+
+    .status.error {
+      color: #ffd8df;
+      background: rgba(77, 16, 28, 0.9);
+      border-color: #9a3447;
+    }
+
+    .status.ok {
+      color: #d2ffe8;
+      background: rgba(11, 63, 45, 0.88);
+      border-color: #1d875f;
+    }
+
+    .results {
+      margin-top: 12px;
+      display: grid;
+      gap: 10px;
+      grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+    }
+
+    .metric {
+      border-radius: 12px;
+      border: 1px solid #344979;
+      background: linear-gradient(165deg, #121c35, #0e1730);
+      padding: 12px;
+      font-size: 14px;
+      line-height: 1.35;
+      animation: pop .25s ease;
+    }
+
+    .metric strong {
+      font-size: 15px;
+      display: block;
+      margin-bottom: 3px;
+      color: #bfe6ff;
+    }
+
+    .footer-note {
+      margin-top: 10px;
+      color: #98addf;
+      font-size: 13px;
+    }
+
+    @keyframes rise {
+      from { opacity: 0; transform: translateY(10px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    @keyframes pop {
+      from { opacity: 0; transform: scale(0.98); }
+      to { opacity: 1; transform: scale(1); }
+    }
+
+    @media (max-width: 640px) {
+      .wrap { margin: 16px auto; }
+      .hero, .card { padding: 14px; border-radius: 14px; }
+      .owner { font-size: 13px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <section class="hero">
+      <h1>Azure AI Content Safety Dashboard</h1>
+      <div class="sub">Analyze text and images for harmful content with Microsoft Azure.</div>
+      <div class="owner">Naivedhya Dwivedi • Roll No: 25LBCS3034</div>
+    </section>
+
+    <section class="card">
+      <div class="grid">
+        <div>
+          <label for="endpoint">Azure Endpoint</label>
+          <input id="endpoint" type="password" placeholder="https://your-resource.cognitiveservices.azure.com" />
+        </div>
+        <div>
+          <label for="apiKey">Azure API Key</label>
+          <input id="apiKey" type="password" placeholder="Enter Azure API key" />
+        </div>
+        <div>
+          <label for="inputType">Input Type</label>
+          <select id="inputType">
+            <option value="text">Text</option>
+            <option value="image">Image</option>
+          </select>
+        </div>
+      </div>
+
+      <div id="textBlock" class="section">
+        <label for="textInput">Text Input</label>
+        <textarea id="textInput" placeholder="Type text to analyze..."></textarea>
+      </div>
+
+      <div id="imageBlock" class="section" style="display:none;">
+        <label for="imageInput">Image Input (JPG/PNG)</label>
+        <input id="imageInput" type="file" accept=".jpg,.jpeg,.png" />
+      </div>
+
+      <button id="analyzeBtn" class="btn">Analyze Content</button>
+
+      <div id="status" class="status"></div>
+      <div id="results" class="results"></div>
+      <div class="footer-note">Tip: If browser CORS blocks request, use the Streamlit app.</div>
+    </section>
+  </div>
+
+  <script>
+    const API_VERSION = '2024-09-01';
+    const inputType = document.getElementById('inputType');
+    const textBlock = document.getElementById('textBlock');
+    const imageBlock = document.getElementById('imageBlock');
+    const analyzeBtn = document.getElementById('analyzeBtn');
+    const statusEl = document.getElementById('status');
+    const resultsEl = document.getElementById('results');
+
+    inputType.addEventListener('change', () => {
+      const isText = inputType.value === 'text';
+      textBlock.style.display = isText ? 'block' : 'none';
+      imageBlock.style.display = isText ? 'none' : 'block';
+      statusEl.textContent = '';
+      statusEl.className = 'status';
+      resultsEl.innerHTML = '';
+    });
+
+    function riskLabel(sev) {
+      if (sev >= 6) return 'High Risk';
+      if (sev >= 4) return 'Medium Risk';
+      if (sev >= 2) return 'Low Risk';
+      return 'Safe';
+    }
+
+    async function fileToBase64(file) {
+      return await new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => resolve(reader.result.split(',')[1]);
+        reader.onerror = reject;
+        reader.readAsDataURL(file);
+      });
+    }
+
+    function normalizeEndpoint(raw) {
+      return raw.endsWith('/') ? raw.slice(0, -1) : raw;
+    }
+
+    analyzeBtn.addEventListener('click', async () => {
+      statusEl.textContent = '';
+      statusEl.className = 'status';
+      resultsEl.innerHTML = '';
+
+      const endpoint = normalizeEndpoint(document.getElementById('endpoint').value.trim());
+      const apiKey = document.getElementById('apiKey').value.trim();
+
+      if (!endpoint || !apiKey) {
+        statusEl.textContent = 'Please enter endpoint and API key.';
+        statusEl.classList.add('error');
+        return;
+      }
+
+      analyzeBtn.disabled = true;
+      analyzeBtn.textContent = 'Analyzing...';
+
+      try {
+        let url = '';
+        let body = null;
+
+        if (inputType.value === 'text') {
+          const text = document.getElementById('textInput').value.trim();
+          if (!text) throw new Error('Please enter text.');
+          url = `${endpoint}/contentsafety/text:analyze?api-version=${encodeURIComponent(API_VERSION)}`;
+          body = { text };
+        } else {
+          const file = document.getElementById('imageInput').files[0];
+          if (!file) throw new Error('Please choose an image file.');
+          const content = await fileToBase64(file);
+          url = `${endpoint}/contentsafety/image:analyze?api-version=${encodeURIComponent(API_VERSION)}`;
+          body = { image: { content } };
+        }
+
+        const res = await fetch(url, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'Ocp-Apim-Subscription-Key': apiKey
+          },
+          body: JSON.stringify(body)
+        });
+
+        const data = await res.json();
+        if (!res.ok) {
+          throw new Error(data?.error?.message || `Request failed with ${res.status}`);
+        }
+
+        const categories = data?.categoriesAnalysis || [];
+        if (!categories.length) {
+          statusEl.textContent = 'No category scores returned. Check endpoint configuration.';
+          statusEl.classList.add('error');
+          return;
+        }
+
+        let max = 0;
+        categories.forEach((c) => {
+          max = Math.max(max, c.severity || 0);
+          const div = document.createElement('div');
+          div.className = 'metric';
+          div.innerHTML = `<strong>${c.category}</strong><span>Severity: ${c.severity} (${riskLabel(c.severity || 0)})</span>`;
+          resultsEl.appendChild(div);
+        });
+
+        statusEl.textContent = max > 0
+          ? `Action required: flagged severity up to ${max}.`
+          : 'Content appears safe across categories.';
+        statusEl.classList.add(max > 0 ? 'error' : 'ok');
+      } catch (err) {
+        statusEl.textContent = err.message || 'Something went wrong.';
+        statusEl.classList.add('error');
+      } finally {
+        analyzeBtn.disabled = false;
+        analyzeBtn.textContent = 'Analyze Content';
+      }
+    });
+  </script>
+</body>
+</html>
+
